@@ -1,4 +1,8 @@
 
+using Application.DTOs.Favorite;
+using Application.Interfaces;
+using Application.Response;
+using Application.Responses;
 using Domain.Entities;
 using Domain.Filters;
 using Domain.Interfaces;
@@ -7,95 +11,48 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Infrastructure.Repositories;
 
-public class FavoriteRepository(DataBase dataBase) : IFavoriteRepository
+public class FavoriteService(IFavoriteService favoriteService) : IFavoriteService
 {
-    private readonly DataBase data = dataBase;
+    private readonly IFavoriteService service = favoriteService;
 
-    public async Task<bool> AddFavorite(Favorite favorite)
+    public Task<ApiResponse<bool>> AddFavorite(FavoriteCreateDto favorite)
     {
-        var exists = await data.Favorites.AnyAsync(x =>
-            x.UserId == favorite.UserId &&
-            x.ProductId == favorite.ProductId);
-
-        if (exists)
-            return false;
-
-        await data.Favorites.AddAsync(favorite);
-        return await data.SaveChangesAsync() > 0;
+        throw new NotImplementedException();
     }
 
-    public async Task<bool> DeleteFavorite(int userId, int productId)
+    Task<ApiResponse<bool>> IFavoriteService.DeleteFavorite(int userId, int productId)
     {
-        var favorite = await data.Favorites.FirstOrDefaultAsync(x =>
-            x.UserId == userId && x.ProductId == productId);
-
-        if (favorite == null)
-            return false;
-
-        data.Favorites.Remove(favorite);
-        return await data.SaveChangesAsync() > 0;
+        throw new NotImplementedException();
     }
 
-    public async Task<bool> DeleteFavorite(int id)
+    Task<ApiResponse<bool>> IFavoriteService.DeleteFavorite(int id)
     {
-        var favorite = await data.Favorites.FirstOrDefaultAsync(x => x.Id == id);
-
-        if (favorite == null)
-            return false;
-
-        data.Favorites.Remove(favorite);
-        return await data.SaveChangesAsync() > 0;
+        throw new NotImplementedException();
     }
 
-    public async Task<Favorite?> GetFavorite(int id)
+    Task<ApiResponse<FavoriteResponseDto>> IFavoriteService.GetFavorite(int id)
     {
-        return await data.Favorites.AsNoTracking()
-            .FirstOrDefaultAsync(x => x.Id == id);
+        throw new NotImplementedException();
     }
 
-    public async Task<(List<Favorite> Favorites, int TotalRecords)>
-        GetUserFavorites(FavoriteFilter favoriteFilter, int userId)
+    Task<PagedResult<List<FavoriteResponseDto>>> IFavoriteService.GetUserFavorites(FavoriteFilter filter, int userId)
     {
-        var favorites = data.Favorites.AsNoTracking()
-            .Where(x => x.UserId == userId);
-
-        return await GetPagedFavorites(favorites, favoriteFilter);
+        throw new NotImplementedException();
     }
 
-    public async Task<(List<Favorite> Favorites, int TotalRecords)>
-        GetProductFavorites(FavoriteFilter favoriteFilter, int productId)
+    Task<PagedResult<List<FavoriteResponseDto>>> IFavoriteService.GetProductFavorites(FavoriteFilter filter, int productId)
     {
-        var favorites = data.Favorites.AsNoTracking()
-            .Where(x => x.ProductId == productId);
-
-        return await GetPagedFavorites(favorites, favoriteFilter);
+        throw new NotImplementedException();
     }
 
-    private async Task<(List<Favorite> Favorites, int TotalRecords)>
-        GetPagedFavorites(IQueryable<Favorite> favorites, FavoriteFilter filter)
+    Task<ApiResponse<bool>> IFavoriteService.IsFavorite(int userId, int productId)
     {
-        var totalRecords = await favorites.CountAsync();
-
-        var page = Math.Max(1, filter.Page);
-        var pageSize = Math.Clamp(filter.PageSize, 1, 100);
-
-        var result = await favorites
-            .OrderByDescending(x => x.Id)
-            .Skip((page - 1) * pageSize)
-            .Take(pageSize)
-            .ToListAsync();
-
-        return (result, totalRecords);
+        throw new NotImplementedException();
     }
 
-    public async Task<bool> IsFavorite(int userId, int productId)
+    Task<ApiResponse<int>> IFavoriteService.GetFavoritesCount(int userId)
     {
-        return await data.Favorites.AnyAsync(x =>
-            x.UserId == userId && x.ProductId == productId);
+        throw new NotImplementedException();
     }
 
-    public async Task<int> GetFavoritesCount(int userId)
-    {
-        return await data.Favorites.CountAsync(x => x.UserId == userId);
-    }
 }

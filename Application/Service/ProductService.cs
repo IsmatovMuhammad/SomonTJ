@@ -1,152 +1,169 @@
 
+using System.Net;
+using Application.DTOs.Product;
+using Application.Interfaces;
+using Application.Response;
+using Application.Responses;
 using Domain.Entities;
 using Domain.Filters;
 using Domain.Interfaces;
-using Infrastructure.Data;
-using Microsoft.EntityFrameworkCore;
 
-namespace Infrastructure.Repositories;
+namespace Application.Service;
 
-public class ProductRepository(DataBase dataBase) : IProductRepository
+public class ProductService(IProductRepository productRepository) : IProductService
 {
-    private readonly DataBase data = dataBase;
+    private readonly IProductRepository repository = productRepository;
 
-    public async Task<bool> AddProduct(Product product)
+    private ProductResponseDto ToDto(Product product)
     {
-        await data.Products.AddAsync(product);
-        return await data.SaveChangesAsync() > 0;
-    }
-
-    public async Task<bool> UpdateProduct(Product product)
-    {
-        var upd = await data.Products.FirstOrDefaultAsync(x => x.Id == product.Id);
-
-        if (upd == null)
-            return false;
-
-        upd.Title = product.Title;
-        upd.Price = product.Price;
-        upd.CategoryId = product.CategoryId;
-        upd.CityId = product.CityId;
-        upd.UserId = product.UserId;
-        upd.IsActive = product.IsActive;
-
-        return await data.SaveChangesAsync() > 0;
-    }
-
-    public async Task<bool> DeleteProduct(int id)
-    {
-        var product = await data.Products.FirstOrDefaultAsync(x => x.Id == id);
-
-        if (product == null)
-            return false;
-
-        data.Products.Remove(product);
-        return await data.SaveChangesAsync() > 0;
-    }
-
-    public async Task<Product?> GetProduct(int id)
-    {
-        return await data.Products.AsNoTracking()
-            .Include(x => x.Category)
-            .Include(x => x.City)
-            .FirstOrDefaultAsync(x => x.Id == id);
-    }
-
-    public async Task<(List<Product> Products, int TotalRecords)> GetProducts(ProductFilter filter)
-    {
-        IQueryable<Product> products = data.Products.AsNoTracking()
-            .Include(x => x.Category)
-            .Include(x => x.City);
-
-        if (!string.IsNullOrWhiteSpace(filter.Search))
+        return new ProductResponseDto
         {
-            var search = filter.Search.Trim().ToLower();
-            products = products.Where(x => x.Title.ToLower().Contains(search));
-        }
-
-        if (filter.CategoryId.HasValue)
-            products = products.Where(x => x.CategoryId == filter.CategoryId.Value);
-
-        if (filter.CityId.HasValue)
-            products = products.Where(x => x.CityId == filter.CityId.Value);
-
-        if (filter.UserId.HasValue)
-            products = products.Where(x => x.UserId == filter.UserId.Value);
-
-        if (filter.MinPrice.HasValue)
-            products = products.Where(x => x.Price >= filter.MinPrice.Value);
-
-        if (filter.MaxPrice.HasValue)
-            products = products.Where(x => x.Price <= filter.MaxPrice.Value);
-
-        if (filter.IsActive.HasValue)
-            products = products.Where(x => x.IsActive == filter.IsActive.Value);
-
-        var totalRecords = await products.CountAsync();
-
-        var page = Math.Max(1, filter.Page);
-        var pageSize = Math.Clamp(filter.PageSize, 1, 100);
-
-        var result = await products
-            .OrderByDescending(x => x.Id)
-            .Skip((page - 1) * pageSize)
-            .Take(pageSize)
-            .ToListAsync();
-
-        return (result, totalRecords);
+            Name = product.Title,
+            Description = product.Description,
+            Price = product.Price,
+            CategoryId = product.CategoryId,
+            CityId = product.CityId,
+            UserId = product.UserId,
+        };
     }
 
-    public async Task<List<Product>> SearchProducts(string name)
+    public async Task<ApiResponse<bool>> AddProduct(ProductCreateDto product)
     {
-        return await data.Products.AsNoTracking()
-            .Where(x => x.Title.ToLower().Contains(name.ToLower()))
-            .OrderByDescending(x => x.Id)
-            .ToListAsync();
+        var newProduct = new Product
+        {
+            Title = product.Name,
+            Description = product.Description,
+            Price = product.Price,
+            CategoryId = product.CategoryId,
+            CityId = product.CityId,
+            UserId = product.UserId
+        };
+
+        var res = await repository.AddProduct(newProduct);
+
+        return new ApiResponse<bool>(
+            HttpStatusCode.OK, "Product added!", res);
     }
 
-    public async Task<List<Product>> GetProductsByCategory(int categoryId)
+    public async Task<ApiResponse<bool>> UpdateProduct(int id, ProductUpdateDto product)
     {
-        return await data.Products.AsNoTracking()
-            .Where(x => x.CategoryId == categoryId)
-            .ToListAsync();
+        var newProduct = new Product
+        {
+            Id = id,
+            Title = product.Name,
+            Description = product.Description,
+            Price = product.Price,
+            CategoryId = product.CategoryId,
+            CityId = product.CityId,
+            UserId = product.UserId
+        };
+
+        var res = await repository.UpdateProduct(newProduct);
+
+        return new ApiResponse<bool>(
+            HttpStatusCode.OK, "Product updated!", res);
     }
 
-    public async Task<List<Product>> GetProductsByCity(int cityId)
+    public async Task<ApiResponse<bool>> DeleteProduct(int id)
     {
-        return await data.Products.AsNoTracking()
-            .Where(x => x.CityId == cityId)
-            .ToListAsync();
+        var res = await repository.DeleteProduct(id);
+
+        return new ApiResponse<bool>(
+            HttpStatusCode.OK, "Product deleted!", res);
     }
 
-    public async Task<List<Product>> GetProductsByUser(int userId)
+    public async Task<ApiResponse<ProductResponseDto>> GetProduct(int id)
     {
-        return await data.Products.AsNoTracking()
-            .Where(x => x.UserId == userId)
-            .ToListAsync();
+        var res = await repository.GetProduct(id);
+
+        if (res == null)
+            return new ApiResponse<ProductResponseDto>(
+                HttpStatusCode.NotFound, "Product not found!", null);
+
+        return new ApiResponse<ProductResponseDto>(
+            HttpStatusCode.OK, "Product by id!", ToDto(res));
     }
 
-    public async Task<List<Product>> GetProductsByPrice(decimal minPrice, decimal maxPrice)
+    public async Task<ApiResponse<List<ProductResponseDto>>> GetProducts(ProductFilter filter)
     {
-        return await data.Products.AsNoTracking()
-            .Where(x => x.Price >= minPrice && x.Price <= maxPrice)
-            .OrderBy(x => x.Price)
-            .ToListAsync();
+        var res = await repository.GetProducts(filter);
+
+        var products = res.Products.Select(x => ToDto(x)).ToList();
+
+        return new ApiResponse<List<ProductResponseDto>>(
+            HttpStatusCode.OK, "Products retrieved!", products);
     }
 
-    public async Task<bool> ChangeProductStatus(int id, bool isActive)
+    public async Task<ApiResponse<List<ProductResponseDto>>> SearchProducts(string name)
     {
-        var product = await data.Products.FirstOrDefaultAsync(x => x.Id == id);
+        var res = await repository.SearchProducts(name);
 
-        if (product == null)
-            return false;
+        var products = res.Select(x => ToDto(x)).ToList();
 
-        product.IsActive = isActive;
-        return await data.SaveChangesAsync() > 0;
+        return new ApiResponse<List<ProductResponseDto>>(
+            HttpStatusCode.OK, "Products searched!", products);
     }
 
-    public async Task<int> GetProductsCount()
+    public async Task<ApiResponse<List<ProductResponseDto>>> GetProductsByCategory(int categoryId)
     {
-        return await data.Products.CountAsync();
+        var res = await repository.GetProductsByCategory(categoryId);
+
+        var products = res.Select(x => ToDto(x)).ToList();
+
+        return new ApiResponse<List<ProductResponseDto>>(
+            HttpStatusCode.OK, "Products by category!", products);
     }
+
+    public async Task<ApiResponse<List<ProductResponseDto>>> GetProductsByCity(int cityId)
+    {
+        var res = await repository.GetProductsByCity(cityId);
+
+        var products = res.Select(x => ToDto(x)).ToList();
+
+        return new ApiResponse<List<ProductResponseDto>>(
+            HttpStatusCode.OK, "Products by city!", products);
+    }
+
+    public async Task<ApiResponse<List<ProductResponseDto>>> GetProductsByUser(int userId)
+    {
+        var res = await repository.GetProductsByUser(userId);
+
+        var products = res.Select(x => ToDto(x)).ToList();
+
+        return new ApiResponse<List<ProductResponseDto>>(
+            HttpStatusCode.OK, "Products by user!", products);
+    }
+
+    public async Task<ApiResponse<List<ProductResponseDto>>> GetProductsByPrice(
+        decimal minPrice, decimal maxPrice)
+    {
+        var res = await repository.GetProductsByPrice(minPrice, maxPrice);
+
+        var products = res.Select(x => ToDto(x)).ToList();
+
+        return new ApiResponse<List<ProductResponseDto>>(
+            HttpStatusCode.OK, "Products by price!", products);
+    }
+
+    public async Task<ApiResponse<bool>> ChangeProductStatus(int id, bool isActive)
+    {
+        var res = await repository.ChangeProductStatus(id, isActive);
+
+        return new ApiResponse<bool>(
+            HttpStatusCode.OK, "Product status changed!", res);
+    }
+
+    public async Task<ApiResponse<int>> GetProductsCount()
+    {
+        var res = await repository.GetProductsCount();
+
+        return new ApiResponse<int>(
+            HttpStatusCode.OK, "Products count!", res);
+    }
+
+    Task<PagedResult<List<ProductResponseDto>>> IProductService.GetProducts(ProductFilter filter)
+    {
+        throw new NotImplementedException();
+    }
+
 }
