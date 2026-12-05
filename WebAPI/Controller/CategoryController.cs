@@ -17,7 +17,7 @@ public class CategoryController(ICategoryService categoryService) : ControllerBa
     private readonly ICategoryService service = categoryService;
 
     [HttpGet]
-    public async Task<PagedResult<List<CategoryResponseDto>>> GetCategories(CategoryFilter? filter)
+    public async Task<PagedResult<List<CategoryResponseDto>>> GetCategories([FromQuery] CategoryFilter? filter)
     {
         return await service.GetCategories(filter);
     }
@@ -41,15 +41,19 @@ public class CategoryController(ICategoryService categoryService) : ControllerBa
     }
 
     [HttpGet("{id:int}")]
-    public async Task<ApiResponse<CategoryResponseDto>> GetCategoryByName(string name)
+    public async Task<ApiResponse<CategoryResponseDto>> GetCategoryByName([FromQuery] string name)
     {
         return await service.GetCategoryByName(name);
     }
-    public async Task<ApiResponse<CategoryResponseDto>> GetByIdCategory(int id)
+
+    [HttpGet("Get category by id")]
+    public async Task<ApiResponse<CategoryResponseDto>> GetByIdCategory([FromQuery] int id)
     {
         return await service.GetByIdCategory(id);
     }
-    public async Task<ApiResponse<int>> GetAmountOfCategories(CategoryFilter? filter)
+
+    [HttpGet("Get amount of categories")]
+    public async Task<ApiResponse<int>> GetAmountOfCategories([FromQuery] CategoryFilter? filter)
     {
         return await service.GetAmountOfCategories(filter);
     }

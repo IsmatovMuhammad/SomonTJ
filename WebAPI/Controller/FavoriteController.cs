@@ -15,13 +15,13 @@ public class FavoriteController(IFavoriteService favoriteService) : ControllerBa
     private readonly IFavoriteService service = favoriteService;
 
     [HttpGet("{userId:int}")]
-    public async Task<PagedResult<List<FavoriteResponseDto>>> GetUserFavorites(FavoriteFilter filter, int userId)
+    public async Task<PagedResult<List<FavoriteResponseDto>>> GetUserFavorites([FromQuery] FavoriteFilter filter, int userId)
     {
         return await service.GetUserFavorites(filter, userId);
     }
 
-    [HttpGet("{[productId:int]}")]
-    public async Task<PagedResult<List<FavoriteResponseDto>>> GetProductFavorites(FavoriteFilter filter, int productId)
+    [HttpGet("{productId:int}")]
+    public async Task<PagedResult<List<FavoriteResponseDto>>> GetProductFavorites([FromQuery] FavoriteFilter filter, int productId)
     {
         return await service.GetProductFavorites(filter, productId);
     }
@@ -36,12 +36,6 @@ public class FavoriteController(IFavoriteService favoriteService) : ControllerBa
     public async Task<ApiResponse<bool>> DeleteFavorite(int userId, int productId)
     {
         return await service.DeleteFavorite(userId, productId);
-    }
-
-    [HttpDelete]
-    public async Task<ApiResponse<bool>> DeleteFavorite(int id)
-    {
-        return await service.DeleteFavorite(id);
     }
 
     [HttpGet("Get Favorite by id")]

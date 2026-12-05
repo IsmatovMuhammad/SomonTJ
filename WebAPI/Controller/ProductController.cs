@@ -15,7 +15,7 @@ public class ProductController(IProductService productService) : ControllerBase
     private readonly IProductService service = productService;
 
     [HttpGet]
-    public async Task<PagedResult<List<ProductResponseDto>>> GetProducts(ProductFilter filter)
+    public async Task<PagedResult<List<ProductResponseDto>>> GetProducts([FromQuery] ProductFilter filter)
     {
         return await service.GetProducts(filter);
     }

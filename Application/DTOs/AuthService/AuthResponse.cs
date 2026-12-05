@@ -1,6 +1,6 @@
 namespace Application.DTOs.AppUser;
 
-public class AppUserResponse
+public class AuthResponse
 {
     public string Token { get; set; } = null!;
 }

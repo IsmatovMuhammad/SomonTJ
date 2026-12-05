@@ -11,9 +11,9 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Infrastructure.Repositories;
 
-public class FavoriteService(IFavoriteService favoriteService) : IFavoriteService
+public class FavoriteService(IFavoriteRepository favoriteRepository) : IFavoriteService
 {
-    private readonly IFavoriteService service = favoriteService;
+    private readonly IFavoriteRepository repository = favoriteRepository;
 
     public Task<ApiResponse<bool>> AddFavorite(FavoriteCreateDto favorite)
     {

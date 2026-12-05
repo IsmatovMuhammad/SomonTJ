@@ -1,42 +1,38 @@
-
 using System.IdentityModel.Tokens.Jwt;
+using System.Runtime.InteropServices;
 using System.Security.Claims;
 using System.Text;
+using Domain.Entities;
+using Infrastructure.Identity;
+using Microsoft.EntityFrameworkCore.Diagnostics;
+using Microsoft.EntityFrameworkCore.Storage.ValueConversion.Internal;
 using Microsoft.Extensions.Configuration;
 using Microsoft.IdentityModel.Tokens;
 
 namespace Infrastructure.Service;
 
-public class TokenService(IConfiguration configuration)
+public class TokenService(IConfiguration _configuration)
 {
-    private readonly IConfiguration config = configuration;
+    private readonly IConfiguration  configuration = _configuration;
 
-    public string CreateToken(int userId, string name)
+    public string CreateToken(AppUser appUser)
     {
         var claims = new[]
         {
-            new Claim(ClaimTypes.NameIdentifier, userId.ToString()),
-            new Claim(ClaimTypes.Name, name)
+            new Claim(ClaimTypes.NameIdentifier, appUser.Id.ToString()),
+            new Claim(ClaimTypes.Name, appUser.FullName!)
         };
 
-        var key = new SymmetricSecurityKey(
-            Encoding.UTF8.GetBytes(config["TokenKey"]!)
-        );
-
-        var creds = new SigningCredentials(
-            key,
-            SecurityAlgorithms.HmacSha512Signature
-        );
+        var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(configuration["Jwt:Key"]!));
+        var credentials = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
 
         var token = new JwtSecurityToken(
-            issuer: config["Jwt:Issuer"],
-            audience: config["Jwt:Audience"],
+            issuer: configuration["Jwt:Issuer"],
+            audience: configuration["Jwt:Audience"],
             claims: claims,
-            expires: DateTime.Now.AddMinutes(
-                int.Parse(config["Jwt:ExpireMinutes"]!)),
-            signingCredentials: creds
-        );
+            expires: DateTime.UtcNow.AddMinutes(int.Parse(configuration["Jwt:ExpireMinutes"]!)),
+            signingCredentials: credentials);
 
         return new JwtSecurityTokenHandler().WriteToken(token);
-    }
+    } 
 }
