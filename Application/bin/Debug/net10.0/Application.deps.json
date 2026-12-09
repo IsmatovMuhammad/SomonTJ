@@ -11,7 +11,8 @@
           "Domain": "1.0.0",
           "Infrastructure": "1.0.0",
           "MailKit": "5.0.0",
-          "MimeKit": "5.0.0"
+          "MimeKit": "5.0.0",
+          "Quartz": "4.9.2"
         },
         "runtime": {
           "Application.dll": {}
@@ -216,6 +217,14 @@
           }
         }
       },
+      "Quartz/4.9.2": {
+        "runtime": {
+          "lib/net10.0/Quartz.dll": {
+            "assemblyVersion": "4.9.2.0",
+            "fileVersion": "4.9.2.0"
+          }
+        }
+      },
       "System.IdentityModel.Tokens.Jwt/8.25.0": {
         "dependencies": {
           "Microsoft.IdentityModel.JsonWebTokens": "8.25.0",
@@ -401,6 +410,13 @@
       "sha512": "sha512-IPGrrZnRkuW7OlHDhUESZz4G5DLkW7Nej/O3Cx+0iTsgyU5XJxBgpsvTHLloo3WWuAKKbDHXBvWPVkX1deRh1Q==",
       "path": "npgsql.entityframeworkcore.postgresql/10.0.3",
       "hashPath": "npgsql.entityframeworkcore.postgresql.10.0.3.nupkg.sha512"
+    },
+    "Quartz/4.9.2": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-Rv0P5tFLHQH1TL6EVrdGUh2gWrv8A1HRPMHJaip9qBypjDqvTm7OfQ622i1FisOber/O9R81sN5dLNyKc4uKJg==",
+      "path": "quartz/4.9.2",
+      "hashPath": "quartz.4.9.2.nupkg.sha512"
     },
     "System.IdentityModel.Tokens.Jwt/8.25.0": {
       "type": "package",

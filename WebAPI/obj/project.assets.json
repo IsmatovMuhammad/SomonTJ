@@ -1018,6 +1018,22 @@
           }
         }
       },
+      "Quartz/4.9.2": {
+        "type": "package",
+        "compile": {
+          "lib/net10.0/Quartz.dll": {
+            "related": ".xml"
+          }
+        },
+        "runtime": {
+          "lib/net10.0/Quartz.dll": {
+            "related": ".xml"
+          }
+        },
+        "build": {
+          "buildTransitive/net10.0/Quartz.targets": {}
+        }
+      },
       "Serilog/4.4.0": {
         "type": "package",
         "compile": {
@@ -1490,7 +1506,8 @@
           "Domain": "1.0.0",
           "Infrastructure": "1.0.0",
           "MailKit": "5.0.0",
-          "MimeKit": "5.0.0"
+          "MimeKit": "5.0.0",
+          "Quartz": "4.9.2"
         },
         "compile": {
           "bin/placeholder/Application.dll": {}
@@ -3915,6 +3932,25 @@
         "postgresql.png"
       ]
     },
+    "Quartz/4.9.2": {
+      "sha512": "Rv0P5tFLHQH1TL6EVrdGUh2gWrv8A1HRPMHJaip9qBypjDqvTm7OfQ622i1FisOber/O9R81sN5dLNyKc4uKJg==",
+      "type": "package",
+      "path": "quartz/4.9.2",
+      "files": [
+        ".nupkg.metadata",
+        ".signature.p7s",
+        "README.md",
+        "analyzers/dotnet/cs/Quartz.Analyzers.dll",
+        "buildTransitive/net10.0/Quartz.targets",
+        "lib/net10.0/Quartz.dll",
+        "lib/net10.0/Quartz.xml",
+        "lib/net11.0/Quartz.dll",
+        "lib/net11.0/Quartz.xml",
+        "quartz-logo-small.png",
+        "quartz.4.9.2.nupkg.sha512",
+        "quartz.nuspec"
+      ]
+    },
     "Serilog/4.4.0": {
       "sha512": "ZC6Le3rr4TVJJjS4KsQAesxeF1EhW9qcZmmG7eP5Y2G3+gTGkJEUXkq4+tZNPtyp05I0wWOxnIjwtxFweJsObw==",
       "type": "package",
@@ -4632,6 +4668,7 @@
       "Infrastructure >= 1.0.0",
       "Microsoft.AspNetCore.OpenApi >= 10.0.15",
       "Microsoft.EntityFrameworkCore.Design >= 10.0.4",
+      "Quartz >= 4.9.2",
       "Serilog.AspNetCore >= 11.0.0",
       "Serilog.Sinks.File >= 7.0.0",
       "Swashbuckle.AspNetCore >= 10.3.1"
@@ -4643,11 +4680,11 @@
   "project": {
     "version": "1.0.0",
     "restore": {
-      "projectUniqueName": "C:\\Users\\Мухаммад\\Desktop\\Somon.tj\\WebAPI\\WebAPI.csproj",
+      "projectUniqueName": "C:\\Users\\Мухаммад\\Desktop\\Somon.tj\\WebAPi\\WebAPI.csproj",
       "projectName": "WebAPI",
-      "projectPath": "C:\\Users\\Мухаммад\\Desktop\\Somon.tj\\WebAPI\\WebAPI.csproj",
+      "projectPath": "C:\\Users\\Мухаммад\\Desktop\\Somon.tj\\WebAPi\\WebAPI.csproj",
       "packagesPath": "C:\\Users\\Мухаммад\\.nuget\\packages\\",
-      "outputPath": "C:\\Users\\Мухаммад\\Desktop\\Somon.tj\\WebAPI\\obj\\",
+      "outputPath": "C:\\Users\\Мухаммад\\Desktop\\Somon.tj\\WebAPi\\obj\\",
       "projectStyle": "PackageReference",
       "configFilePaths": [
         "C:\\Users\\Мухаммад\\AppData\\Roaming\\NuGet\\NuGet.Config",
@@ -4703,6 +4740,10 @@
             "suppressParent": "All",
             "target": "Package",
             "version": "[10.0.4, )"
+          },
+          "Quartz": {
+            "target": "Package",
+            "version": "[4.9.2, )"
           },
           "Serilog.AspNetCore": {
             "target": "Package",

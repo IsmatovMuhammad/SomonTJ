@@ -10,6 +10,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.Data;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.IdentityModel.Tokens;
+using Org.BouncyCastle.Ocsp;
 
 namespace WebAPI.Controllers;
 
@@ -35,8 +36,9 @@ public class AuthController(
     {
         var appUser = new AppUser 
         { 
-            UserName = request.Name,
-            FullName = request.Name 
+            UserName = request.Email,
+            Email = request.Email,
+            FullName = request.Name
         };
         var res = await userManager.CreateAsync(appUser, request.Password);
         return res.Succeeded
@@ -48,20 +50,21 @@ public class AuthController(
     [HttpPost("login")]
     public async Task<IActionResult> Login([FromBody] AuthRequest request)
     {
-        var res = await signInManager.PasswordSignInAsync(request.Name, request.Password, isPersistent: false, lockoutOnFailure: false);
-        if (!res.Succeeded)
+        var res = await userManager.FindByEmailAsync(request.Email);
+        if (res == null)
         {
             return Unauthorized();
         }
 
-        var appUser = await userManager.FindByNameAsync(request.Name);
+        var isValid = await userManager.CheckPasswordAsync(res, request.Password);
 
-        if (appUser == null)
+        if (!isValid)
         {
             return Unauthorized();
         }
-    
-        var token = service.CreateToken(appUser);
+
+        var roles = await userManager.GetRolesAsync(res);
+        var token = service.CreateToken(res, roles);
 
         return Ok(new AuthResponse{Token = token});
     }

@@ -1,4 +1,5 @@
 
+using System.Globalization;
 using System.Net;
 using Application.DTOs.Product;
 using Application.Interfaces;
@@ -10,8 +11,11 @@ using Domain.Interfaces;
 
 namespace Application.Service;
 
-public class ProductService(IProductRepository productRepository) : IProductService
+public class ProductService(
+    IProductRepository productRepository,
+    CacheService cacheService) : IProductService
 {
+    private readonly CacheService cache = cacheService;
     private readonly IProductRepository repository = productRepository;
 
     private ProductResponseDto ToDto(Product product)
@@ -74,16 +78,25 @@ public class ProductService(IProductRepository productRepository) : IProductServ
 
     public async Task<ApiResponse<ProductResponseDto>> GetProduct(int id)
     {
-        var res = await repository.GetProduct(id);
+        var key = $"product_{id}";
+        var ch = await cache.GetAsync<ProductResponseDto>(key);
+        if(ch is not null)
+        {
+            return new ApiResponse<ProductResponseDto>(HttpStatusCode.OK, "Product by id", ch);
+        }
 
+        var res = await repository.GetProduct(id);
         if (res == null)
             return new ApiResponse<ProductResponseDto>(
                 HttpStatusCode.NotFound, "Product not found!", null);
 
+        var dto = ToDto(res);
+        await cache.SetAsync(key, dto, TimeSpan.FromMinutes(5));
+
         return new ApiResponse<ProductResponseDto>(
             HttpStatusCode.OK, "Product by id!", ToDto(res));
     }
-
+    
     public async Task<ApiResponse<List<ProductResponseDto>>> GetProducts(ProductFilter filter)
     {
         var res = await repository.GetProducts(filter);

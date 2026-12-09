@@ -13,6 +13,7 @@ public class DataBase(DbContextOptions<DataBase> options) : IdentityDbContext<Ap
     public DbSet<City> Cities { get; set; }
     public DbSet<Product> Products { get; set; }
     public DbSet<Favorite> Favorites { get; set; }
+    public DbSet<EmailMessage> emailMessages { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

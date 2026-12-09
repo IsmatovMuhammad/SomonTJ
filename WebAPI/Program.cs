@@ -1,4 +1,6 @@
 using System.Text;
+using Application.Background;
+using Application.BackgroundService;
 using Application.Email;
 using Application.Interfaces;
 using Application.Service;
@@ -13,6 +15,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
+using Quartz;
 using WebAPI.Controllers;
 using WebAPI.Middleware;
 
@@ -57,20 +60,15 @@ builder.Services
         };
     });
 
-builder.Services.AddIdentity<AppUser, IdentityRole>(options =>
-{
-    options.Password.RequireDigit = false;
-    options.Password.RequiredLength = 6;
-    options.Password.RequireNonAlphanumeric = false;
-    options.Password.RequireUppercase = false;
-    options.Password.RequireLowercase = false;
-}).AddEntityFrameworkStores<DataBase>().AddDefaultTokenProviders();
 
 builder.Services.AddDbContext<DataBase>(options => 
     options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
 
+builder.Services.AddIdentity<AppUser, IdentityRole>()
+.AddEntityFrameworkStores<DataBase>().AddDefaultTokenProviders();
+
 builder.Services.AddTransient<IEmailSender, SmtpEmailSender>();
-builder.Services.AddTransient<Application.Email.SmtpEmailSender>();
+builder.Services.AddTransient<SmtpEmailSender>();
 
 builder.Services.AddScoped<ICategoryService, CategoryService>();
 builder.Services.AddScoped<ICategoryRepository, CategoryRepository>();
@@ -84,6 +82,28 @@ builder.Services.AddScoped<IFavoriteRepository, FavoriteRepository>();
 builder.Services.AddScoped<IProductRepository, ProductRepository>();
 builder.Services.AddScoped<IProductService, ProductService>();
 
+
+builder.Services.AddQuartz(q =>
+{
+    var jobKey = new JobKey("SendAllUsersEmailJob");
+
+    q.AddJob<SenderEmail>(options =>
+        options.WithIdentity(jobKey));
+
+    q.AddTrigger(options => options
+        .ForJob(jobKey)
+        .WithIdentity("SendAllUsersEmailTrigger")
+        .WithCronSchedule(
+            "0 25 15 * * ?",
+            x => x.InTimeZone(TimeZoneInfo.Local)
+        ));
+});
+
+builder.Services.AddQuartzHostedService(options =>
+{
+    options.WaitForJobsToComplete = true;
+});
+
 builder.Services.AddScoped<TokenService>();
 builder.Services.AddScoped<AuthService>();
 
@@ -95,6 +115,17 @@ if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
     app.UseSwaggerUI();
+}
+
+var scope = app.Services.CreateScope();
+var roleManager = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole>>();
+string[] roles = { "Admin", "User" };
+foreach (var role in roles)
+{
+    if (!await roleManager.RoleExistsAsync(role))
+    {
+        await roleManager.CreateAsync(new IdentityRole(role));
+    }
 }
 
 app.UseAuthentication();

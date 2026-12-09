@@ -15,7 +15,7 @@ public class TokenService(IConfiguration _configuration)
 {
     private readonly IConfiguration  configuration = _configuration;
 
-    public string CreateToken(AppUser appUser)
+    public string CreateToken(AppUser appUser, IList<string> roles)
     {
         var claims = new[]
         {

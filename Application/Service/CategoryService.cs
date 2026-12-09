@@ -1,5 +1,6 @@
 
 using System.Net;
+using System.Text.Json;
 using Application.DTOs.Category;
 using Application.Interfaces;
 using Application.Response;
@@ -10,9 +11,20 @@ using Domain.Interfaces;
 
 namespace Application.Service;
 
-public class CategoryService(ICategoryRepository categoryRepository) : ICategoryService
+public class CategoryService(
+    ICategoryRepository categoryRepository,
+    CacheService cacheService) : ICategoryService
 {
+    private readonly CacheService cache = cacheService;
     private readonly ICategoryRepository repository = categoryRepository;
+
+    private CategoryResponseDto ToDto(Category category)
+    {
+        return new CategoryResponseDto
+        {
+            Name = category.Name,
+        };
+    }
 
     public async Task<ApiResponse<bool>> AddCategory(CategoryCreateDto category)
     {
@@ -54,6 +66,13 @@ public class CategoryService(ICategoryRepository categoryRepository) : ICategory
 
     public async Task<ApiResponse<CategoryResponseDto>> GetCategoryByName(string name)
     {
+        var key = $"category_{name}";
+        var ch = await cache.GetAsync<CategoryResponseDto>(key);
+        if(ch is not null)
+        {
+            return new ApiResponse<CategoryResponseDto>(HttpStatusCode.OK, "Category by name", ch);
+        }
+
         var conn = await repository.GetByNameCategory(name);
 
         if (conn == null)
@@ -65,11 +84,21 @@ public class CategoryService(ICategoryRepository categoryRepository) : ICategory
             Name = conn.Name
         };
 
+        var dto = ToDto(conn);
+        await cache.SetAsync(key, dto, TimeSpan.FromMinutes(5));
+        
         return new ApiResponse<CategoryResponseDto>(HttpStatusCode.OK, "Success !", categ);
     }
 
     public async Task<ApiResponse<CategoryResponseDto>> GetByIdCategory(int id)
     {
+        var key = $"category_{id}";
+        var ch = await cache.GetAsync<CategoryResponseDto>(key);
+        if(ch is not null)
+        {
+            return new ApiResponse<CategoryResponseDto>(HttpStatusCode.OK, "Category by id", ch);
+        }
+
         var conn = await repository.GetByIdCategory(id);
 
         if (conn == null)
@@ -81,12 +110,18 @@ public class CategoryService(ICategoryRepository categoryRepository) : ICategory
             Name = conn.Name
         };
 
+        var dto = ToDto(conn);
+        await cache.SetAsync(key, dto, TimeSpan.FromMinutes(5));
+
         return new ApiResponse<CategoryResponseDto>(HttpStatusCode.OK, "Success !", categ);
     }
 
     public async Task<PagedResult<List<CategoryResponseDto>>> GetCategories(CategoryFilter? filter)
     {
-        filter ??= new CategoryFilter();
+        var key = $"category_{JsonSerializer.Serialize(filter)}";
+
+        var ch = await cache.GetAsync<CategoryResponseDto>(
+            HttpStatusCode.OK, "Products of the list", cache);
 
         var (categories, total) = await repository.GetAllCategory(filter);
 
