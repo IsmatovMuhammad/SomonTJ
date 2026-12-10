@@ -172,3 +172,9 @@ C:\Users\Мухаммад\Desktop\Somon.tj\WebAPI\bin\Debug\net10.0\MailKit.dll
 C:\Users\Мухаммад\Desktop\Somon.tj\WebAPI\bin\Debug\net10.0\MimeKit.Core.dll
 C:\Users\Мухаммад\Desktop\Somon.tj\WebAPI\bin\Debug\net10.0\MimeKit.Cryptography.dll
 C:\Users\Мухаммад\Desktop\Somon.tj\WebAPi\bin\Debug\net10.0\Quartz.dll
+C:\Users\Мухаммад\Desktop\Somon.tj\WebAPI\bin\Debug\net10.0\WebAPI.staticwebassets.runtime.json
+C:\Users\Мухаммад\Desktop\Somon.tj\WebAPI\obj\Debug\net10.0\compressed\tja3dwboa9-{0}-6her8zryli-6her8zryli.gz
+C:\Users\Мухаммад\Desktop\Somon.tj\WebAPI\bin\Debug\net10.0\Asp.Versioning.Abstractions.dll
+C:\Users\Мухаммад\Desktop\Somon.tj\WebAPI\bin\Debug\net10.0\Asp.Versioning.Http.dll
+C:\Users\Мухаммад\Desktop\Somon.tj\WebAPI\bin\Debug\net10.0\Asp.Versioning.Mvc.dll
+C:\Users\Мухаммад\Desktop\Somon.tj\WebAPI\bin\Debug\net10.0\Asp.Versioning.Mvc.ApiExplorer.dll

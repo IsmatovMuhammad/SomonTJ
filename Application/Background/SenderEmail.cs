@@ -8,7 +8,7 @@ namespace Application.Background;
 
 public class SenderEmail(
     DataBase database,
-    IEmailSender emailSender)
+    IEmailSender emailSender) : IJob
 {
     private readonly DataBase data = database;
     private readonly IEmailSender email = emailSender;

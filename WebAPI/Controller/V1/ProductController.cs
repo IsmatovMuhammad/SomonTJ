@@ -2,13 +2,17 @@ using Application.DTOs.Product;
 using Application.Interfaces;
 using Application.Response;
 using Application.Responses;
+using Asp.Versioning;
 using Domain.Filters;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace WebAPI.Controller;
 
+[Authorize]
 [ApiController]
-[Route("api/[controller]")]
+[ApiVersion("1.0")]
+[Route("api/v{version:apiVersion}/[controller]")]
 
 public class ProductController(IProductService productService) : ControllerBase
 {

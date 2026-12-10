@@ -1,9 +1,9 @@
 using System.Text;
 using Application.Background;
-using Application.BackgroundService;
 using Application.Email;
 using Application.Interfaces;
 using Application.Service;
+using Asp.Versioning;
 using Domain.Entities;
 using Domain.Interfaces;
 using Infrastructure.Data;
@@ -16,7 +16,6 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
 using Quartz;
-using WebAPI.Controllers;
 using WebAPI.Middleware;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -82,19 +81,21 @@ builder.Services.AddScoped<IFavoriteRepository, FavoriteRepository>();
 builder.Services.AddScoped<IProductRepository, ProductRepository>();
 builder.Services.AddScoped<IProductService, ProductService>();
 
+builder.Services.AddMemoryCache();
+builder.Services.AddScoped<CacheService>();
 
 builder.Services.AddQuartz(q =>
 {
     var jobKey = new JobKey("SendAllUsersEmailJob");
 
-    q.AddJob<SenderEmail>(options =>
+    q.AddJob(typeof(SenderEmail), options =>
         options.WithIdentity(jobKey));
 
     q.AddTrigger(options => options
         .ForJob(jobKey)
         .WithIdentity("SendAllUsersEmailTrigger")
         .WithCronSchedule(
-            "0 25 15 * * ?",
+            "0 0 15 * * ?",
             x => x.InTimeZone(TimeZoneInfo.Local)
         ));
 });
@@ -108,13 +109,40 @@ builder.Services.AddScoped<TokenService>();
 builder.Services.AddScoped<AuthService>();
 
 builder.Services.AddAuthorization();
+builder.Services.AddApiVersioning(opts =>
+{
+    opts.DefaultApiVersion = new ApiVersion(1, 0);
+    opts.AssumeDefaultVersionWhenUnspecified = true;
+    opts.ReportApiVersions = true;
+    opts.ApiVersionReader = ApiVersionReader.Combine(
+        new UrlSegmentApiVersionReader(),
+        new HeaderApiVersionReader("api-version"),
+        new QueryStringApiVersionReader("api-version"));
+}).AddMvc().AddApiExplorer();
+
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("Frontend", policy =>
+    {
+        policy.WithOrigins("http://localhost:3000", "http://localhost:5126")
+            .AllowAnyMethod()
+            .AllowAnyHeader()
+            .AllowCredentials()
+            .SetPreflightMaxAge(TimeSpan.FromMinutes(10));
+    });
+});
 
 var app = builder.Build();
 
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
-    app.UseSwaggerUI();
+    app.UseSwaggerUI(options=>
+    app.UseSwaggerUI(options =>
+    {
+        options.SwaggerEndpoint("/swagger/v1/swagger.json", "MiniSomon API v1.0");
+        options.SwaggerEndpoint("/swagger/v2/swagger.json", "MiniSomon API v2.0");
+    }));
 }
 
 var scope = app.Services.CreateScope();
@@ -128,6 +156,8 @@ foreach (var role in roles)
     }
 }
 
+app.UseDefaultFiles();
+app.UseStaticFiles();
 app.UseAuthentication();
 app.UseAuthorization();
 app.UseMiddleware<RequestLoggingMiddleware>();

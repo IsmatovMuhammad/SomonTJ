@@ -4,11 +4,15 @@ using Application.Response;
 using Application.Responses;
 using Microsoft.AspNetCore.Mvc;
 using Domain.Filters;
+using Microsoft.AspNetCore.Authorization;
+using Asp.Versioning;
 
 namespace WebAPI.Controller;
 
+[Authorize]
 [ApiController]
-[Route("api/[controller]")]
+[ApiVersion("1.0")]
+[Route("api/v{version:apiVersion}/[controller]")]
 
 public class FavoriteController(IFavoriteService favoriteService) : ControllerBase
 {

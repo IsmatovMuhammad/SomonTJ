@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="tg">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SomonTJ</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, sans-serif; background: #f4f5f7; color: #1f2937; }
+  header { background: #1f2937; color: #fff; padding: 12px 16px; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; }
+  header h1 { margin: 0; font-size: 20px; }
+  main { max-width: 900px; margin: 0 auto; padding: 16px; }
+  form { display: flex; flex-wrap: wrap; gap: 8px; }
+  .card { background: #fff; border-radius: 8px; padding: 16px; margin-bottom: 16px; overflow-x: auto; }
+  input, select, button { font: inherit; padding: 8px 10px; border: 1px solid #d1d5db; border-radius: 6px; }
+  button { cursor: pointer; background: #2563eb; color: #fff; border-color: #2563eb; }
+  button.gray { background: #6b7280; border-color: #6b7280; }
+  button.red { background: #dc2626; border-color: #dc2626; }
+  nav { display: flex; gap: 8px; margin-bottom: 16px; }
+  nav button { background: #fff; color: #1f2937; border-color: #d1d5db; }
+  nav { flex-wrap: wrap; }
+  [hidden] { display: none !important; }
+  nav button.active { background: #2563eb; color: #fff; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { text-align: left; padding: 8px; border-bottom: 1px solid #e5e7eb; }
+  td button { margin-right: 4px; }
+  #message { min-height: 24px; color: #b91c1c; margin-bottom: 8px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>SomonTJ</h1>
+  <button id="logout" class="red">Logout</button>
+</header>
+
+<main>
+  <div class="card">
+    <form id="tokenForm">
+      <input id="tokenInput" placeholder="Token-ро ин ҷо гузоред" style="flex:1; min-width:200px">
+      <button>Authorize</button>
+    </form>
+    <div id="authStatus" style="margin-top:8px"></div>
+  </div>
+  <div class="card" id="authCard">
+    <nav id="authTabs"></nav>
+    <form id="authForm"></form>
+    <div id="authMessage" style="margin-top:8px"></div>
+  </div>
+  <h2>Product, Category, City</h2>
+  <nav id="tabs"></nav>
+  <div id="message"></div>
+  <div class="card"><form id="itemForm"></form></div>
+  <div class="card"><table id="table"></table></div>
+</main>
+
+<script>
+// ===== ТАНЗИМОТ: номҳоро мувофиқи API-и худ иваз кунед =====
+// Номи майдонҳо (key) бояд бо DTO-ҳои шумо як хел бошад
+const AUTH = {
+  login: { title: "Login", url: "/api/Auth/login", fields: [
+    { key: "email", label: "Email", type: "email" },
+    { key: "password", label: "Парол", type: "password" }
+  ] },
+  register: { title: "Register", url: "/api/Auth/register", fields: [
+    { key: "userName", label: "Логин" },
+    { key: "email", label: "Email", type: "email" },
+    { key: "password", label: "Парол", type: "password" }
+  ] },
+  forgot: { title: "Forgot-Password", url: "/api/Auth/forgot-password", fields: [
+    { key: "email", label: "Email", type: "email" }
+  ] },
+  reset: { title: "Reset-Password", url: "/api/Auth/reset-password", fields: [
+    { key: "userName", label: "Ном" },
+    { key: "token", label: "Token" },
+    { key: "newPassword", label: "Пароли нав", type: "password" }
+  ] }
+};
+const LOGIN_URL = AUTH.login.url;
+
+const ENTITIES = {
+  Product: {
+    title: "Product",
+    url: "/api/Product",
+    fields: [
+      { key: "name", label: "Ном" },
+      { key: "price", label: "Нарх", type: "number" },
+      { key: "description", label: "Тавсиф" },
+      { key: "categoryId", label: "Категория", ref: "Category" },
+      { key: "cityId", label: "Шаҳр", ref: "City" }
+    ]
+  },
+  Category: { title: "Category", url: "/api/Category", fields: [{ key: "name", label: "Ном" }] },
+  City: { title: "City", url: "/api/City", fields: [{ key: "name", label: "Ном" }] }
+};
+// ===========================================================
+
+const $ = id => document.getElementById(id);
+let current = "Product";
+let editId = null;
+let refs = {};
+
+function el(tag, text, props = {}) {
+  const node = Object.assign(document.createElement(tag), props);
+  if (text !== undefined && text !== null) node.textContent = text;
+  return node;
+}
+
+async function api(url, method = "GET", body) {
+  const headers = {};
+  const token = localStorage.getItem("token");
+  if (token) headers.Authorization = "Bearer " + token;
+  if (body) headers["Content-Type"] = "application/json";
+
+  const res = await fetch(url, { method, headers, body: body ? JSON.stringify(body) : undefined });
+  if (res.status === 401 && url === LOGIN_URL) throw new Error("Логин ё парол нодуруст (401).");
+  if (res.status === 401) throw new Error("Аввал бо логин ва парол дароед (401).");
+  if (res.status === 403) throw new Error("Шумо ҳуқуқ надоред, танҳо Admin метавонад (403).");
+
+  const text = await res.text();
+  let data = text;
+  try { data = JSON.parse(text); } catch {}
+  if (!res.ok) throw new Error("Хато " + res.status + ": " + text);
+
+  // Барои Response<T>: { data: ..., statusCode: ..., message: ... }
+  if (data && typeof data === "object" && !Array.isArray(data)) {
+    if (data.isSuccess === false || data.statusCode >= 400) {
+      throw new Error([].concat(data.message || data.errors || data.description || "Хато").join(", "));
+    }
+    if ("data" in data) return data.data;
+  }
+  return data;
+}
+
+function drawTabs() {
+  $("tabs").replaceChildren(...Object.entries(ENTITIES).map(([name, e]) =>
+    el("button", e.title, {
+      className: name === current ? "active" : "",
+      onclick: () => { current = name; editId = null; load(); }
+    })));
+}
+
+function drawForm(item = {}) {
+  const inputs = ENTITIES[current].fields.map(f => {
+    if (f.ref) {
+      const select = el("select", null, { name: f.key, required: true });
+      select.append(el("option", f.label + "...", { value: "" }));
+      (refs[f.ref] || []).forEach(r => select.append(el("option", r.name, { value: r.id })));
+      select.value = item[f.key] ?? "";
+      return select;
+    }
+    return el("input", null, {
+      name: f.key, placeholder: f.label, type: f.type || "text",
+      step: "any", required: true, value: item[f.key] ?? ""
+    });
+  });
+
+  const buttons = [el("button", editId === null ? "Илова кардан" : "Захира кардан")];
+  if (editId !== null) {
+    buttons.push(el("button", "Бекор", {
+      type: "button", className: "gray",
+      onclick: () => { editId = null; drawForm(); }
+    }));
+  }
+  $("itemForm").replaceChildren(...inputs, ...buttons);
+}
+
+function drawTable(items) {
+  const { fields } = ENTITIES[current];
+  const head = el("tr");
+  ["Id", ...fields.map(f => f.label), "Амал"].forEach(t => head.append(el("th", t)));
+
+  const rows = items.map(item => {
+    const tr = el("tr");
+    tr.append(el("td", item.id));
+    fields.forEach(f => {
+      const found = f.ref && (refs[f.ref] || []).find(r => r.id === item[f.key]);
+      tr.append(el("td", found ? found.name : item[f.key]));
+    });
+    const actions = el("td");
+    actions.append(
+      el("button", "Тағйир", { onclick: () => { editId = item.id; drawForm(item); } }),
+      el("button", "Нест", { className: "red", onclick: () => remove(item.id) })
+    );
+    tr.append(actions);
+    return tr;
+  });
+  $("table").replaceChildren(head, ...rows);
+}
+
+async function load() {
+  const name = current;
+  $("message").textContent = "";
+  drawTabs();
+  $("table").replaceChildren();
+  try {
+    refs = {};
+    for (const f of ENTITIES[name].fields.filter(f => f.ref)) {
+      refs[f.ref] = await api(ENTITIES[f.ref].url);
+    }
+    const items = await api(ENTITIES[name].url);
+    if (name !== current) return; // корбар аллакай ба tab-и дигар гузашт
+    drawForm();
+    drawTable(items || []);
+  } catch (err) {
+    if (name !== current) return;
+    drawForm();
+    $("message").textContent = err.message;
+  }
+}
+
+$("itemForm").onsubmit = async event => {
+  event.preventDefault();
+  const body = {};
+  ENTITIES[current].fields.forEach(f => {
+    const value = event.target.elements[f.key].value;
+    body[f.key] = f.type === "number" || f.ref ? Number(value) : value;
+  });
+  try {
+    const { url } = ENTITIES[current];
+    if (editId === null) await api(url, "POST", body);
+    else await api(url + "/" + editId, "PUT", { id: editId, ...body });
+    editId = null;
+    await load();
+  } catch (err) {
+    $("message").textContent = err.message;
+  }
+};
+
+async function remove(id) {
+  if (!confirm("Нест кунем?")) return;
+  try {
+    await api(ENTITIES[current].url + "/" + id, "DELETE");
+    editId = null;
+    await load();
+  } catch (err) {
+    $("message").textContent = err.message;
+  }
+}
+
+// Token-ро дар дохили ҷавоби login меёбад (новобаста аз номи майдон)
+function findToken(value) {
+  if (typeof value === "string") {
+    const text = value.trim().replace(/^"|"$/g, "").replace(/^Bearer\s+/i, "");
+    return /^[\w-]+\.[\w-]+\.[\w-]+$/.test(text) ? text : null;
+  }
+  if (value && typeof value === "object") {
+    for (const v of Object.values(value)) {
+      const token = findToken(v);
+      if (token) return token;
+    }
+  }
+  return null;
+}
+
+function showAuth() {
+  const token = localStorage.getItem("token");
+  const logged = !!token;
+  $("tokenInput").value = token || "";
+  $("authStatus").textContent = logged ? "✅ Token гузошта шуд" : "❌ Token нест";
+  $("authCard").hidden = logged;
+}
+
+let authMode = "login";
+
+function drawAuth(note = "") {
+  $("authTabs").replaceChildren(...Object.entries(AUTH).map(([mode, a]) =>
+    el("button", a.title, {
+      type: "button",
+      className: mode === authMode ? "active" : "",
+      onclick: () => { authMode = mode; drawAuth(); }
+    })));
+  const { fields, title } = AUTH[authMode];
+  $("authForm").replaceChildren(
+    ...fields.map(f => el("input", null, {
+      name: f.key, placeholder: f.label, type: f.type || "text", required: true
+    })),
+    el("button", title));
+  $("authMessage").textContent = note;
+}
+
+$("authForm").onsubmit = async event => {
+  event.preventDefault();
+  const mode = authMode;
+  const body = {};
+  AUTH[mode].fields.forEach(f => body[f.key] = event.target.elements[f.key].value);
+  $("authMessage").textContent = "Интизор шавед...";
+  try {
+    const result = await api(AUTH[mode].url, "POST", body);
+    if (mode === "login") {
+      const token = findToken(result);
+      if (!token) throw new Error("Token наомад. Ҷавоби login-ро санҷед.");
+      localStorage.setItem("token", token);
+      drawAuth();
+      showAuth();
+      await load();
+    } else if (mode === "register") {
+      authMode = "login";
+      drawAuth("✅ Қайд шудед. Акнун Login кунед.");
+    } else if (mode === "forgot") {
+      authMode = "reset";
+      drawAuth("✅ Дархост фиристода шуд. Email-ро санҷед.");
+    } else {
+      authMode = "login";
+      drawAuth("✅ Парол иваз шуд. Акнун Login кунед.");
+    }
+  } catch (err) {
+    $("authMessage").textContent = err.message;
+  }
+};
+
+$("tokenForm").onsubmit = async event => {
+  event.preventDefault();
+  const token = findToken($("tokenInput").value);
+  if (!token) {
+    $("message").textContent = "Ин token нест. Token-и JWT 3 қисм дорад: xxx.yyy.zzz";
+    return;
+  }
+  localStorage.setItem("token", token);
+  showAuth();
+  await load();
+};
+
+$("logout").onclick = () => {
+  localStorage.removeItem("token");
+  showAuth();
+  load();
+};
+
+drawAuth();
+showAuth();
+load();
+</script>
+</body>
+</html>

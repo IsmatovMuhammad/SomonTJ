@@ -1,4 +1,5 @@
 
+using System.Diagnostics.CodeAnalysis;
 using System.Net;
 using System.Text.Json;
 using Application.DTOs.Category;
@@ -68,7 +69,7 @@ public class CategoryService(
     {
         var key = $"category_{name}";
         var ch = await cache.GetAsync<CategoryResponseDto>(key);
-        if(ch is not null)
+        if (ch is not null)
         {
             return new ApiResponse<CategoryResponseDto>(HttpStatusCode.OK, "Category by name", ch);
         }
@@ -86,7 +87,7 @@ public class CategoryService(
 
         var dto = ToDto(conn);
         await cache.SetAsync(key, dto, TimeSpan.FromMinutes(5));
-        
+
         return new ApiResponse<CategoryResponseDto>(HttpStatusCode.OK, "Success !", categ);
     }
 
@@ -94,7 +95,7 @@ public class CategoryService(
     {
         var key = $"category_{id}";
         var ch = await cache.GetAsync<CategoryResponseDto>(key);
-        if(ch is not null)
+        if (ch is not null)
         {
             return new ApiResponse<CategoryResponseDto>(HttpStatusCode.OK, "Category by id", ch);
         }
@@ -118,26 +119,21 @@ public class CategoryService(
 
     public async Task<PagedResult<List<CategoryResponseDto>>> GetCategories(CategoryFilter? filter)
     {
-        var key = $"category_{JsonSerializer.Serialize(filter)}";
+        var key = $"categories_{JsonSerializer.Serialize(filter)}";
 
-        var ch = await cache.GetAsync<CategoryResponseDto>(
-            HttpStatusCode.OK, "Products of the list", cache);
+        var cached = await cache.GetAsync<PagedResult<List<CategoryResponseDto>>>(key);
+        if (cached is not null)
+            return cached;
 
-        var (categories, total) = await repository.GetAllCategory(filter);
+        var res = await repository.GetAllCategory(filter);
 
-        var result = categories.Select(x => new CategoryResponseDto
+        var result = new PagedResult<List<CategoryResponseDto>>
         {
-            Id = x.Id,
-            Name = x.Name
-        }).ToList();
-
-        return new PagedResult<List<CategoryResponseDto>>
-        {
-            Data = result,
-            TotalRecords = total,
-            Page = filter.Page,
-            PageSize = filter.PageSize
+            Data = res.Category.Select(x => ToDto(x)).ToList(),
         };
+
+        await cache.SetAsync(key, result, TimeSpan.FromMinutes(2));
+        return result;
     }
 
     public async Task<ApiResponse<int>> GetAmountOfCategories(CategoryFilter? filter)

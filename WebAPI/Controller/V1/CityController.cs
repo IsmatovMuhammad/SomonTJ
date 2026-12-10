@@ -2,13 +2,16 @@ using Application.DTOs.Category;
 using Application.DTOs.City;
 using Application.Interfaces;
 using Application.Responses;
+using Asp.Versioning;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace WebAPI.Controller;
 
+[Authorize]
 [ApiController]
-[Route("api/[controller]")]
-
+[ApiVersion("1.0")]
+[Route("api/v{version:apiVersion}/[controller]")]
 public class CityController(ICityService cityService) : ControllerBase
 {
     private readonly ICityService service = cityService;
